@@ -59,7 +59,7 @@ export class Visual implements IVisual {
 
         // ブックマークの適用などで、選択が外から変わったとき
         this.selectionManager.registerOnSelectCallback((ids: ISelectionId[]) => {
-            this.selectedIds = ids;
+            this.selectedIds = [...ids];
             this.renderLatest?.();
         });
     }
@@ -84,7 +84,7 @@ export class Visual implements IVisual {
                 viewModel.truncated && { title: TRUNCATED_TITLE, detail: TRUNCATED_NOTICE },
                 viewModel.seriesTruncated && { title: SERIES_TRUNCATED_TITLE, detail: SERIES_TRUNCATED_NOTICE },
             ]);
-            this.selectedIds = this.selectionManager.getSelectionIds() as ISelectionId[];
+            this.selectedIds = [...(this.selectionManager.getSelectionIds() as ISelectionId[])];
             // 操作できない場所（ダッシュボードのタイルなど）では、選択を受け付けない
             const allowInteractions = this.host.hostCapabilities?.allowInteractions !== false;
 
@@ -96,8 +96,9 @@ export class Visual implements IVisual {
                         selectedIds: this.selectedIds,
                         onSelect: (ids, multiSelect) => {
                             if (!allowInteractions) return;
-                            this.selectionManager.select(ids, multiSelect).then((selected) => {
-                                this.selectedIds = selected as ISelectionId[];
+                            // 渡した配列は選択マネージャーがそのまま持ち、Ctrl で足すと書き足す。棒の ID の配列が変わらないよう、写しを渡し、写しで受ける
+                            this.selectionManager.select([...ids], multiSelect).then((selected) => {
+                                this.selectedIds = [...(selected as ISelectionId[])];
                                 // 選択が返るまでに次の update が来ていれば、そのときの最新の内容で描く（失敗していれば描かない）
                                 this.renderLatest?.();
                             });

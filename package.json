@@ -1,6 +1,6 @@
 {
   "name": "waterfall-chart",
-  "version": "1.15.13.0",
+  "version": "1.15.14.0",
   "description": "計画から実績までの差を、階層でドリルダウンしてたどるウォーターフォール",
   "license": "MIT",
   "private": true,
@@ -16,7 +16,7 @@
     "powerbi-visuals-utils-formattingmodel": "6.0.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "d3-scale": "4.0.2",
+    "d3-scale": "4.0.3",
     "powerbi-visuals-utils-formattingutils": "6.1.2"
   },
   "devDependencies": {

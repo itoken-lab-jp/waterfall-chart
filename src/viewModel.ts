@@ -761,7 +761,10 @@ export function transform(
         if (!hasSeries) return "";
         // 保存先は「列」カードの fill（凡例の値ごとの selector 付き）
         const saved = (s.group.objects?.columns?.fill as powerbi.Fill | undefined)?.solid?.color;
-        return saved ? String(saved) : palette.getColor(s.name).value;
+        // テーマの色は、個別の指定がある値でも必ず取得する。Desktop の colorPalette は呼んだ順に色を割り当てるので、
+        // 取得しないと後ろの値の色が 1 つ前にずれる（標準では、ある値の色を変更しても他の値の色は変わらない）
+        const themeColor = palette.getColor(s.name).value;
+        return saved ? String(saved) : themeColor;
     });
 
     // --- 設定 --------------------------------------------------------------------------------
