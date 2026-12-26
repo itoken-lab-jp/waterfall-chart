@@ -17,6 +17,7 @@ import "./../style/visual.less";
 import { App } from "./App";
 import { hasBrowserMenu } from "./shared/copyImage";
 import { VisualFormattingSettingsModel } from "./settings";
+import { ColorOrder } from "./shared/colorOrder";
 import { showTooltipAt } from "./shared/tooltip";
 import { GuardedRenderer } from "./shared/renderGuard";
 import { contextMenuIdOf } from "./shared/contextMenu";
@@ -46,6 +47,8 @@ export class Visual implements IVisual {
     private selectedIds: ISelectionId[] = [];
     /** 最後の update の内容で描き直す（選択が外から変わったときに使う） */
     private renderLatest: (() => void) | null = null;
+    /** 系列の色を、ほかのビジュアルやスライサーで絞り込まれても変えないための記録 */
+    private colorOrder = new ColorOrder();
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -74,7 +77,7 @@ export class Visual implements IVisual {
             );
             // 軸のタイトル・凡例のタイトルと位置は、保存が無ければテーマ（基本テーマの Fluent 2 など）の値に従う
             this.formattingSettings.applyThemeDefaults(dataView?.metadata?.objects);
-            const viewModel: ViewModel = transform(dataView, this.host, this.formattingSettings);
+            const viewModel: ViewModel = transform(dataView, this.host, this.formattingSettings, this.colorOrder);
             // イベントの選択肢・系列の色などはデータ次第なので、populate のあとに流し込む
             this.formattingSettings.applyData(viewModel.format);
             // 符号の色は、書式で決めていなければテーマから作った色を書式ペインにも出す（保存はしない）

@@ -19,6 +19,7 @@
 import { REFERENCE_LABEL_TEXTS, ReferenceLineStyle, referenceLabelOf, referenceLineStyleOf, referenceLineSvgStyle, VALUE_SHADE_REGIONS } from "./shared/referenceLine";
 import { PlotAreaFill, plotAreaFillOf } from "./shared/plotArea";
 import powerbi from "powerbi-visuals-api";
+import { ColorOrder } from "./shared/colorOrder";
 import { scaleLinear } from "d3-scale";
 import { formattingSettings } from "powerbi-visuals-utils-formattingmodel";
 
@@ -708,10 +709,12 @@ function rowCountOf(dataView: DataView | undefined): number {
 const sumOf = (values: Array<number | null>): number | null =>
     values.reduce<number | null>((sum, v) => (v === null ? sum : (sum ?? 0) + v), null);
 
+/** colorOrder は、更新をまたいで系列の色を保つための記録 */
 export function transform(
     dataView: DataView | undefined,
     host: IVisualHost,
-    settings: VisualFormattingSettingsModel
+    settings: VisualFormattingSettingsModel,
+    colorOrder = new ColorOrder()
 ): ViewModel {
     const style = styleOf(settings, host);
     // 値のフィールドは入っているのに行が無い（絞り込みで 0 件など）なら、作り手向けの案内は出さずに何も描かない。
@@ -756,15 +759,17 @@ export function transform(
 
     // --- 色 --------------------------------------------------------------------------------
     const colors = resolveColors(settings, host);
-    const palette = host.colorPalette;
+    // テーマの色は、個別の指定がある値でも必ず取得する。Desktop の colorPalette は呼んだ順に色を割り当てるので、
+    // 取得しないと後ろの値の色が 1 つ前にずれる（標準では、ある値の色を変更しても他の値の色は変わらない）。
+    // ほかのビジュアルやスライサーで絞り込まれても残った値の色を変えないよう、いま無い値の分も先に取得する
+    const themeColors = hasSeries
+        ? colorOrder.assign(host.colorPalette, dataView?.categorical?.values?.source?.queryName, series.map((s) => s.name))
+        : null;
     const seriesColors = series.map((s) => {
         if (!hasSeries) return "";
         // 保存先は「列」カードの fill（凡例の値ごとの selector 付き）
         const saved = (s.group.objects?.columns?.fill as powerbi.Fill | undefined)?.solid?.color;
-        // テーマの色は、個別の指定がある値でも必ず取得する。Desktop の colorPalette は呼んだ順に色を割り当てるので、
-        // 取得しないと後ろの値の色が 1 つ前にずれる（標準では、ある値の色を変更しても他の値の色は変わらない）
-        const themeColor = palette.getColor(s.name).value;
-        return saved ? String(saved) : themeColor;
+        return saved ? String(saved) : themeColors!.get(s.name)!;
     });
 
     // --- 設定 --------------------------------------------------------------------------------
